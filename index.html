@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>7-gangen Snake — Regnespill</title>
+  <style>
+    :root{--bg:#0b3b53;--panel:#fff;--accent:#ffcc00}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0680a6,#0b3b53);color:#fff}
+    .wrap{width:820px;max-width:95%;display:grid;grid-template-columns:600px 1fr;gap:20px}
+    canvas{background:#02172a;border-radius:12px;display:block}
+    .panel{background:rgba(255,255,255,0.95);color:#111;padding:16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.35)}
+    h1{margin:0 0 8px;font-size:18px}
+    .meta{font-size:14px;margin-bottom:10px}
+    .big{font-weight:700;font-size:20px}
+    .controls{display:flex;flex-direction:column;gap:8px}
+    button{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#111;font-weight:600;cursor:pointer}
+    .info{font-size:14px;margin-top:8px}
+    .row{display:flex;justify-content:space-between;align-items:center}
+    .footer{font-size:12px;color:#333;margin-top:10px}
+    .hud{display:flex;gap:8px;align-items:center}
+    .badge{background:#eef2f3;padding:6px 10px;border-radius:8px}
+    pre{white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <canvas id="game" width="600" height="600"></canvas>
+    </div>
+
+    <div class="panel">
+      <h1>7‑gangen Snake — regnespill</h1>
+      <div class="meta">Mål: spis svaret på <span class="big">7 × <span id="factor">?</span></span> - unngå gale svar!</div>
+
+      <div class="controls">
+        <div class="row hud">
+          <div class="badge">Poeng: <span id="score">0</span></div>
+          <div class="badge">Lengde: <span id="length">3</span></div>
+          <div class="badge">Liv: <span id="lives">3</span></div>
+        </div>
+
+        <div class="info">Bruk piltastene eller WASD for å styre slangen. Trykk <strong>Start spillet</strong> for å begynne.</div>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="startBtn">Start spillet</button>
+          <button id="resetBtn">Nullstill</button>
+        </div>
+
+        <div class="footer">Når du spiser riktig svar øker poeng og slangen blir lengre. Spiser du feil svar mister du liv (3 liv totalt). Når liv = 0 er det Game Over.</div>
+      </div>
+
+      <hr style="margin:12px 0">
+      <div>
+        <strong>Spilllogg:</strong>
+        <pre id="log" style="height:160px;overflow:auto;background:#f7f9fa;padding:8px;border-radius:8px;font-size:13px"></pre>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ====== INNSTILLINGER ======
+const CELL = 20;                // størrelse på en celle i px
+const COLS = 30;                // 600 / 20
+const ROWS = 30;
+const START_LENGTH = 3;
+const FOOD_COUNT = 6;           // hvor mange tall som spawner hver runde
+const MAX_LIVES = 3;
+
+// ====== SPILLOPERATØRER ======
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let scoreEl = document.getElementById('score');
+let lengthEl = document.getElementById('length');
+let livesEl = document.getElementById('lives');
+let factorEl = document.getElementById('factor');
+let logEl = document.getElementById('log');
+let startBtn = document.getElementById('startBtn');
+let resetBtn = document.getElementById('resetBtn');
+
+let gameInterval = null;
+let speed = 120; // ms per steg — kan justeres
+
+// spilltilstand
+let snake, dir, nextDir, foods, targetN, score, lives, running;
+
+function resetState() {
+  snake = [];
+  const startX = Math.floor(COLS/2);
+  const startY = Math.floor(ROWS/2);
+  for (let i=0;i<START_LENGTH;i++) snake.push({x: startX - i, y: startY});
+  dir = {x:1,y:0};
+  nextDir = {...dir};
+  foods = [];
+  score = 0;
+  lives = MAX_LIVES;
+  running = false;
+  updateHUD();
+  log('Spillet er klart. Trykk Start.');
+}
+
+function startGame(){
+  resetState();
+  running = true;
+  newRound();
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(gameStep, spee
